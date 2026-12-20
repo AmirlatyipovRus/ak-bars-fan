@@ -101,7 +101,9 @@ def check_page(browser, url, data, server, shots, label, w, h):
         if not future and isinstance(focus.get('scoreFor'), int):
             assert f"{focus['scoreFor']}:{focus['scoreAgainst']}" in re.sub(r'\s', '', page.locator('#hero-note').text_content())
         if future and len(focus['start']) > 10:
-            assert datetime.fromisoformat(focus['start']).astimezone(MSK).strftime('%H:%M') in page.locator('#hero-meta').text_content()
+            clock = page.locator('#hero-clock')
+            rendered_time = clock.text_content() if clock.count() else page.locator('#hero-meta').text_content()
+            assert datetime.fromisoformat(focus['start']).astimezone(MSK).strftime('%H:%M') in rendered_time
     assert page.locator('#hero-ics').is_visible() == bool(future)
     assert 'неофициальный' in page.locator('footer').text_content().lower()
     source = page.locator('#schedule-source').get_attribute('href')
@@ -139,7 +141,7 @@ def check_page(browser, url, data, server, shots, label, w, h):
     if page.locator('.calendar-day:not(.has-game)').count():
         page.locator('.calendar-day:not(.has-game)').first.click()
         verify_rows(page, [])
-        assert 'нет' in page.locator('.game-empty').text_content().lower()
+        assert 'нет' in page.locator('#games .game-empty').text_content().lower()
     page.locator('#reset-calendar').click()
     start_month = page.locator('#month-title').text_content()
     direction = '#prev-month' if page.locator('#prev-month').is_enabled() else '#next-month'

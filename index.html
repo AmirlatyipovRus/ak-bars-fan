@@ -4,11 +4,11 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Лёд Казани · Фан-календарь «Ак Барса»</title>
   <meta name="description" content="Когда играет казанский «Ак Барс», что было в последних матчах и как добавить расписание на iPhone. Неофициальный фан-календарь.">
-  <meta name="theme-color" content="#153f32"><meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#102e25"><meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Лёд Казани"><meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" href="./icons/apple-touch-icon.png"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script><script defer src="./pwa.js"></script>
+  <script type="module" src="./app.js"></script><script type="module" src="./js/matchday.js"></script><script defer src="./pwa.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true"><symbol id="i-puck" viewBox="0 0 42 38"><path fill="currentColor" d="m2 20 15-6-4 5-12 5zm5 5 10-4-3 5-10 3z"/><g transform="rotate(-25 27 19)"><path fill="currentColor" d="M17 16c0-6 22-6 22 0v7c0 6-22 6-22 0z"/><ellipse cx="28" cy="16" rx="8" ry="2.1" fill="#204b3a"/></g></symbol>
@@ -18,49 +18,92 @@
 <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2.7" width="12" height="18.6" rx="3"/><path d="M10 5h4m-3 13.5h2"/></g></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9H5v12h14V9h-2M12 15V3m-4 4 4-4 4 4"/></g></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15.4 15.4 4.3 4.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
 </svg>
 <a href="#main" class="skip">Перейти к содержанию</a>
 <header class="masthead wrap">
-  <a class="brand" href="#main" aria-label="Лёд Казани, к началу"><span class="brand-icon"><svg aria-hidden="true"><use href="#i-puck"/></svg></span><span>Лёд Казани<small>Фан-календарь «Ак Барса»</small></span></a>
-  <nav aria-label="Основное меню"><a href="#calendar">Календарь</a><a href="#recap">Сводка</a></nav>
-  <a href="#iphone" class="app-link"><svg aria-hidden="true"><use href="#i-phone"/></svg><span>На iPhone</span></a>
+ <a class="brand" href="#main" aria-label="Лёд Казани, к началу"><span class="brand-icon"><svg aria-hidden="true"><use href="#i-puck"/></svg></span><span>Лёд Казани</span></a>
+ <nav aria-label="Основное меню"><a href="#top-game">Ближайший матч</a><a href="#calendar">Расписание</a><a href="#recap">Результаты</a></nav>
+ <a href="#iphone" class="app-link"><svg aria-hidden="true"><use href="#i-phone"/></svg><span>На iPhone</span></a>
 </header>
 <main id="main" class="wrap">
 <p id="offline-note" class="offline" role="status" hidden>Сейчас ты офлайн. Показываем последнее сохранённое расписание.</p>
-<noscript><p class="offline">Чтобы листать календарь, включи JavaScript. <a href="https://www.ak-bars.ru/calendar/">Расписание на сайте клуба ↗</a></p></noscript>
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-copy"><div class="hero-label"><span class="on-ice" aria-hidden="true"></span><span id="hero-kicker">Матч-центр</span></div>
-    <h1 id="hero-title"><span>Лёд Казани</span></h1>
-    <p id="hero-meta">Расписание «Ак Барса»</p><p id="hero-note">На льду и за его пределами.</p>
-    <div class="hero-actions"><a class="btn-ice" href="#calendar">К календарю <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      <button id="hero-ics" class="btn-glass" type="button" hidden><svg aria-hidden="true"><use href="#i-calendar"/></svg> Добавить матч</button>
-    </div>
-  </div>
+<noscript><p class="offline">Чтобы листать календарь, включи JavaScript. <a href="https://www.ak-bars.ru/calendar/">Расписание на сайте клуба</a></p></noscript>
+<section class="mast" aria-labelledby="site-title">
+ <div class="mast-copy"><p class="eyebrow"><span class="dash"></span>Казань / Хоккей</p>
+  <h1 id="site-title">Лёд <span>Казани</span><i aria-hidden="true"></i></h1>
+ </div>
+ <div class="mast-description"><p>Когда играет «Ак&nbsp;Барс»<br>и&nbsp;что было на&nbsp;льду.</p><span>Неофициальный фан-календарь</span></div>
+</section>
+<nav id="jump-grid" class="jump-grid" aria-label="Быстрые ссылки">
+ <a href="#top-game">Матч-день<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+ <a href="#calendar">Календарь<svg aria-hidden="true"><use href="#i-calendar"/></svg></a>
+ <a id="favorites-jump" href="#favorites-section">Избранное<svg aria-hidden="true"><use href="#i-star"/></svg></a>
+</nav>
+<div class="first-ice">
+ <section id="top-game" class="hero" aria-labelledby="hero-title">
+  <div class="hero-graphic" aria-hidden="true"></div>
   <div class="hero-art" aria-hidden="true"><img src="./art/shift.svg" alt="" width="640" height="405" fetchpriority="high"></div>
-  <span class="hero-edition" aria-hidden="true">KZN <i></i> ХОККЕЙ</span>
+  <div class="hero-index"><span class="hero-index-no">01</span><span>МАТЧ-ДЕНЬ / KZN</span></div>
+  <div class="hero-copy"><div class="hero-label"><span class="on-ice" aria-hidden="true"></span><span id="hero-kicker">Матч-центр</span></div>
+   <h2 id="hero-title">Ак Барс</h2>
+   <div id="hero-date-board" class="hero-date-board" hidden>
+    <div><strong id="hero-day"></strong><small id="hero-month"></small></div>
+    <div><strong id="hero-clock"></strong><small id="hero-clock-label">МСК</small></div>
+   </div>
+   <p id="hero-meta">Расписание «Ак Барса»</p><p id="hero-note">Загружаем расписание…</p>
+   <div class="hero-actions">
+    <button id="hero-details" class="btn-ice" type="button" hidden>О матче <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    <button id="hero-ics" class="btn-glass" type="button" hidden><svg aria-hidden="true"><use href="#i-calendar"/></svg><span>В календарь</span></button>
+    <button id="hero-favorite" class="game-favorite hero-favorite" type="button" aria-label="В избранное" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-star"/></svg></button>
+   </div>
+  </div>
+  <span class="hero-edition" aria-hidden="true"><i></i> ФАНАТСКАЯ ТРИБУНА</span>
+ </section>
+ <section id="recap" class="recap" aria-labelledby="recap-heading">
+  <div class="recap-inner">
+   <p class="eyebrow"><span class="dash"></span>02 / Итоги</p><h2 id="recap-heading">После сирены</h2>
+   <div class="scoreline"><strong id="latest-score">— : —</strong><p id="latest-meta">Последний матч</p></div>
+   <button id="latest-details" type="button" class="text-btn" hidden>Разбор матча <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+   <div class="recap-body"><h3 id="summary-title">Форма команды</h3><div id="form-strip" aria-label="Последние результаты"></div><p id="summary-text">Коротко о последних играх.</p></div>
+  </div>
+ </section>
+</div>
+<section id="matchday" class="notebook" aria-labelledby="matchday-title">
+ <div class="notebook-head"><p class="eyebrow"><span class="dash"></span>Смотреть хоккей</p><h2 id="matchday-title">Что важно</h2><p id="matchday-lead" aria-live="polite"></p></div>
+ <div id="matchday-notes" class="matchday-notes"></div><div id="matchday-links" class="matchday-links"></div>
 </section>
 <section class="calendar-section" id="calendar" aria-labelledby="calendar-heading">
-  <div class="section-top"><div><p class="eyebrow"><span class="dash"></span>01 / Расписание</p><h2 id="calendar-heading">Календарь матчей</h2></div><p class="section-aside"><span class="tz-dot"></span> Время Казани <b>МСК</b></p></div>
-  <div class="cal-layout"><div class="cal-panel">
-    <div class="month-nav"><button id="prev-month" class="icon-btn" type="button" aria-label="Предыдущий месяц"><svg aria-hidden="true"><use href="#i-left"/></svg></button><h3 id="month-title" aria-live="polite">Календарь</h3><button id="next-month" class="icon-btn" type="button" aria-label="Следующий месяц"><svg aria-hidden="true"><use href="#i-right"/></svg></button></div>
-    <div class="weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
-    <div id="calendar-grid" aria-label="Выбор дня календаря"></div>
-    <p class="cal-key"><i></i> День с матчем</p>
-    <button id="reset-calendar" class="cal-reset" type="button">К ближайшей игре <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+ <div class="section-top"><div><p class="eyebrow"><span class="dash"></span>03 / Расписание</p><h2 id="calendar-heading">Календарь матчей</h2></div><p class="section-aside"><span class="tz-dot"></span> Время Казани <b>МСК</b></p></div>
+ <div class="cal-layout">
+  <div class="cal-panel">
+   <div class="month-nav"><button id="prev-month" class="icon-btn" type="button" aria-label="Предыдущий месяц"><svg aria-hidden="true"><use href="#i-left"/></svg></button><h3 id="month-title" aria-live="polite">Календарь</h3><button id="next-month" class="icon-btn" type="button" aria-label="Следующий месяц"><svg aria-hidden="true"><use href="#i-right"/></svg></button></div>
+   <div class="weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+   <div id="calendar-grid" aria-label="Выбор дня календаря"></div>
+   <p class="cal-key"><i></i> День с матчем</p>
+   <button id="reset-calendar" class="cal-reset" type="button">К ближайшей игре <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
   </div>
-  <div class="fixtures"><div class="filters"><label><span>Площадка</span><select id="venue-filter"><option value="all">Все площадки</option><option value="home">Дома</option><option value="away">В гостях</option></select></label><label><span>Статус</span><select id="status-filter"><option value="all">Все матчи</option><option value="upcoming">Предстоящие</option><option value="finished">Завершённые</option></select></label></div>
-    <p id="calendar-status" class="list-caption" role="status"></p><ul id="games" class="games"></ul>
-  </div></div>
-</section>
-<section id="recap" class="recap" aria-labelledby="recap-heading">
- <div class="recap-motif" aria-hidden="true"><span></span><span></span><span></span></div>
- <div class="recap-inner"><p class="eyebrow"><span class="dash"></span>02 / Коротко о команде</p><h2 id="recap-heading">Как играют барсы?</h2>
-  <div class="recap-body"><div><h3 id="summary-title">Форма команды</h3><p id="summary-text">Короткий разбор последних результатов.</p></div><div id="form-strip" aria-label="Последние результаты"></div></div>
+  <div class="fixtures">
+   <div class="filters">
+    <div class="search-wrap"><label class="sr-only" for="search-filter">Поиск по команде, городу или арене</label><svg class="search-icon" aria-hidden="true"><use href="#i-search"/></svg><input id="search-filter" type="search" placeholder="Команда или город" autocomplete="off"><button id="search-clear" class="icon-btn search-clear" type="button" aria-label="Очистить поиск" hidden><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <label class="select-wrap"><span class="sr-only">Площадка</span><select id="venue-filter"><option value="all">Все площадки</option><option value="home">Дома</option><option value="away">В гостях</option></select></label>
+    <label class="select-wrap"><span class="sr-only">Статус</span><select id="status-filter"><option value="all">Все матчи</option><option value="upcoming">Предстоящие</option><option value="finished">Завершённые</option></select></label>
+   </div>
+   <p id="calendar-status" class="list-caption" role="status"></p><ul id="games" class="games"></ul>
+  </div>
  </div>
 </section>
-<section id="iphone" class="phone-section" aria-labelledby="iphone-heading"><div class="phone-heading"><p class="eyebrow"><span class="dash"></span>03 / С собой</p><h2 id="iphone-heading">Матчи на iPhone</h2><p>Один тап с экрана «Домой». Без App Store и регистрации.</p></div>
- <div class="phone-steps"><details><summary><span class="step-index">01</span>Поставить иконку сайта <span class="details-plus" aria-hidden="true"></span></summary><div>Открой сайт в Safari. Нажми <svg class="inline-icon" aria-hidden="true"><use href="#i-share"/></svg> «Поделиться», затем «На экран “Домой”». Если увидишь переключатель «Открывать как веб-приложение», включи его и нажми «Добавить».</div></details>
- <details><summary><span class="step-index">02</span>Вывести матчи в виджет <span class="details-plus" aria-hidden="true"></span></summary><div>У веб-приложения нет отдельного виджета iOS. Подпишись на матчи, а затем добавь системный виджет «Календарь» на экран «Домой» или блокировки. В настройках календарей оставь расписание «Ак Барса», если хочешь видеть только хоккей. Виджет показывает ближайшие события, а не весь сезон.<div class="sub-links"><a id="calendar-subscribe" href="./calendar.ics">Подписаться на матчи ↗</a><a href="./calendar.ics" download>Скачать .ics</a></div></div></details></div>
+<section id="favorites-section" class="favorites" aria-labelledby="favorites-heading">
+ <div class="section-top"><div><p class="eyebrow"><span class="dash"></span>04 / Мой список</p><h2 id="favorites-heading">Избранное <span id="favorites-count"></span></h2></div></div>
+ <ul id="favorites-games" class="games"><li class="game-empty"><strong>Пока пусто.</strong><p>Нажми на звёздочку рядом с матчем, чтобы сохранить его здесь.</p></li></ul>
+ <p id="favorites-feedback" class="sr-only" role="status"></p>
 </section>
-</main><footer class="footer wrap"><span><strong>Лёд Казани</strong><small>Неофициальный фан-сайт. Не связан с клубом или КХЛ.</small></span><span><a id="schedule-source" href="https://www.ak-bars.ru/calendar/" target="_blank" rel="noopener noreferrer">Источник расписания ↗</a><small id="data-updated"></small></span></footer>
+<section id="iphone" class="phone-section" aria-labelledby="iphone-heading"><div class="phone-heading"><p class="eyebrow"><span class="dash"></span>05 / С собой</p><h2 id="iphone-heading">Матчи на iPhone</h2><p>Один тап с экрана «Домой». Без App Store и регистрации.</p></div>
+ <div class="phone-steps"><details><summary><span class="step-index">01</span>Поставить иконку сайта <span class="details-plus" aria-hidden="true"></span></summary><div>Открой сайт в Safari. Нажми <svg class="inline-icon" aria-hidden="true"><use href="#i-share"/></svg> «Поделиться», затем «На экран “Домой”». Если увидишь переключатель «Открывать как веб-приложение», включи его и нажми «Добавить».</div></details>
+ <details><summary><span class="step-index">02</span>Вывести матчи в виджет <span class="details-plus" aria-hidden="true"></span></summary><div>У веб-приложения нет отдельного виджета iOS. Подпишись на матчи, а затем добавь системный виджет «Календарь» на экран «Домой» или блокировки. Виджет показывает ближайшие события из календарей iPhone, а не весь сезон. Другие события тоже могут отображаться.<div class="sub-links"><a id="calendar-subscribe" href="./calendar.ics">Подписаться на матчи</a><a href="./calendar.ics" download>Скачать .ics</a></div></div></details></div>
+</section>
+</main><footer class="footer wrap"><span><strong>Лёд Казани</strong><small>Неофициальный фан-сайт. Не связан с клубом или КХЛ.</small></span><span><a id="schedule-source" href="https://www.ak-bars.ru/calendar/" target="_blank" rel="noopener noreferrer">Источник расписания</a><small id="data-updated"></small></span></footer>
+<dialog id="match-dialog" aria-labelledby="match-dialog-title"><button id="match-dialog-close" type="button" class="icon-btn dialog-close" aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button><div id="match-dialog-content"><h2 id="match-dialog-title">О матче</h2></div></dialog>
 </body></html>

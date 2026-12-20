@@ -47,3 +47,66 @@ assert.equal(finishHint(make()),'');assert.equal(finishHint(make({finishType:'RT
 assert.equal(venueInfo(make({city:'Казань',venue:'Татнефть Арена'})),'Казань · Татнефть Арена');
 assert.equal(venueInfo(make({city:'Сочи',venue:'Сочи'})),'Сочи');assert.equal(venueInfo(make()),'');
 });
+test('previous meeting is strictly earlier; do not infer order on date-only ties or report future finals',()=>{
+const {previousMeeting}=require('../app.js');
+const final=(id,start)=>make({id,start,status:'final',scoreFor:3,scoreAgainst:1});
+const target=final('target','2026-12-20T21:00:00+03:00');
+const earlier=final('earlier','2026-12-20T09:00:00+03:00');
+const dateOnly=final('unknown-order','2026-12-20');
+const simultaneous=final('tie','2026-12-20T18:00:00Z');
+const old=final('old','2026-09-11');
+const future=final('not-observed','2026-12-20T20:00:00+03:00');
+const other=make({id:'other',start:'2026-12-20T10:00:00+03:00',opponent:'Другая',status:'final'});
+assert.equal(previousMeeting([target,earlier,old,future,other,dateOnly,simultaneous],target,now)?.id,'earlier');
+assert.equal(previousMeeting([target,earlier,old,future,other,simultaneous],dateOnly,now)?.id,'old');
+assert.equal(previousMeeting([target,simultaneous],target,now),null);
+});
+test('search honors ё, case, punctuation, and can match more than one field',()=>{
+const {matchSearch}=require('../app.js'),g=make({opponent:'Куньлунь Ред Стар',city:'Ёлки-Палки',venue:'Ледовая арена «Север»'});
+assert(matchSearch(g,'ред ЕЛКИ север'));assert(matchSearch(g,'елки-палки'));assert(!matchSearch(g,'ред казань'));
+});
+test('favorite storage survives serialization; malformed or unavailable storage does not crash',()=>{
+const {readFavorites,writeFavorites}=require('../app.js');
+let raw='["42",null,13,"42"]';const storage={getItem:k=>raw,setItem:(k,v)=>{raw=v;}};
+assert.deepEqual([...readFavorites(storage)],['42']);assert(writeFavorites(storage,new Set(['10','11'])));
+assert.deepEqual([...readFavorites(storage)],['10','11']);raw='invalid json';assert.deepEqual([...readFavorites(storage)],[]);
+assert(!writeFavorites(null,new Set()));assert.deepEqual([...readFavorites(null)],[]);
+});
+test('real season records contain exact official game ids and historic meetings',()=>{
+const snapshot=require('../data/games.json');
+const {previousMeeting,matchSearch}=require('../app.js');
+const real=snapshot.games.map(prepare);
+assert(real.every(Boolean));assert(real.some(g=>g.status==='final'));
+const withHistory=real.find(g=>previousMeeting(real,g,new Date('2030-01-01'))&&g.url?.startsWith('https://www.ak-bars.ru/results/'));
+assert(withHistory);const h=previousMeeting(real,withHistory,new Date('2030-01-01'));
+assert(h.day<withHistory.day);assert.equal(h.opponent,withHistory.opponent);assert.notEqual(h.id,withHistory.id);
+assert(matchSearch(withHistory,withHistory.opponent));assert.match(eventIcs(withHistory,snapshot.sourceUrl,snapshot.updatedAt),/URL:https:\/\/www.ak-bars.ru\/results\//);
+});
+test('form reports a factually contiguous streak and stops at missing scores',()=>{
+const {streakText}=require('../app.js');
+const win=make({status:'final',scoreFor:3,scoreAgainst:2});
+const loss=make({status:'final',scoreFor:0,scoreAgainst:2});
+const missing=make({status:'final'});
+assert.match(streakText([loss,win,win]),/^2 победы подряд/);
+assert.match(streakText([win,loss,loss]),/^2 поражения подряд/);
+assert.equal(streakText([win,missing,win]),'');
+});
+test('match details only use exact canonical club protocol URLs',()=>{
+const {officialMatchLink}=require('../app.js');
+assert.equal(officialMatchLink(make({id:'123',url:'https://ak-bars.ru/results/123/?x=1'})),'https://www.ak-bars.ru/results/123');
+assert.equal(officialMatchLink(make({id:'123',url:'https://ak-bars.ru/results/124'})),null);
+assert.equal(officialMatchLink(make({id:'123',url:'https://ak-bars.ru.evil.test/results/123'})),null);
+});
+test('hero retains today after the 17:00 puck drop until a result is confirmed',()=>{
+const {selectHero}=require('../app.js');
+const early=make({id:'early',start:'2026-12-20T17:00:00+03:00'});
+const later=make({id:'later',start:'2026-12-20T19:00:00+03:00'});
+const tomorrow=make({id:'tomorrow',start:'2026-12-21T17:00:00+03:00'});
+const before=new Date('2026-12-20T13:59:59Z'),after=new Date('2026-12-20T14:00:00Z');
+assert.deepEqual(selectHero([early,tomorrow],before),{game:early,waiting:false});
+assert.deepEqual(selectHero([early,tomorrow],after),{game:early,waiting:true});
+assert.deepEqual(selectHero([early,later,tomorrow],after),{game:later,waiting:false});
+const final=prepare({...early,status:'final',scoreFor:2,scoreAgainst:1});
+assert.deepEqual(selectHero([final,tomorrow],after),{game:tomorrow,waiting:false});
+assert.deepEqual(selectHero([early,tomorrow],new Date('2026-12-20T21:00:00Z')),{game:tomorrow,waiting:false});
+});

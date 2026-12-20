@@ -1,13 +1,26 @@
 /* Generated from scripts/sw-template.js. Do not edit the deployed file directly. */
 const BASE=new URL('./',self.registration.scope);
 const PREFIX='led-kazani:'+BASE.pathname+':';
-const CACHE=PREFIX+'61cfef892b183c';
-const FILES=["index.html","style.css","app.js","pwa.js","manifest.webmanifest","data/games.json","calendar.ics","art/shift.svg","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
+const CACHE=PREFIX+'c02b106575587a';
+const FILES=["index.html","style.css","app.js","pwa.js","manifest.webmanifest","data/games.json","calendar.ics","art/rink.svg","art/shift.svg","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","js/matchday.js"];
 const SHELL=new URL('index.html',BASE).href;
 const ALLOWED=new Set(FILES.map(f=>new URL(f,BASE).href));
+const FEED=new URL('data/games.json',BASE).href;
+async function validFeed(res) {
+  const d=await res.clone().json();
+  if(!Array.isArray(d?.games)||!d.games.length||!Number.isFinite(Date.parse(d.updatedAt)))
+    throw Error('invalid schedule');
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  await cache.addAll(FILES.map(f=>new Request(new URL(f,BASE),{cache:'reload'})));
+  try {
+    await cache.addAll(FILES.map(f=>new Request(new URL(f,BASE),{cache:'reload'})));
+    // A replacement worker needs a usable schedule before claiming old tabs.
+    await validFeed(await cache.match(FEED));
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
+  }
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -22,19 +35,18 @@ self.addEventListener('fetch',event=>{
   if(!ALLOWED.has(href))return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(), 4500);
     try {
-      const res=await fetch(req);
+      const res=await fetch(req,{signal:controller.signal});
       if(!res.ok)throw Error('http '+res.status);
       // A broken source or an HTML gateway must never overwrite the usable snapshot.
-      if(href.endsWith('/data/games.json')) {
-        const d=await res.clone().json();
-        if(!Array.isArray(d?.games)||!d.updatedAt)throw Error('invalid schedule');
-      }
+      if(href===FEED) await validFeed(res);
       await cache.put(href,res.clone());
       return res;
     } catch {
       const old=await cache.match(href);
       return old||new Response('Нет сети и сохранённой копии.',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});
-    }
+    } finally {clearTimeout(timeout);}
   })());
 });
