@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 405" fill="none">
+<!-- An original, geometric ice-hockey poster. No club marks or player likeness. -->
+<defs><pattern id="screen" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="#cae4bd"/></pattern><pattern id="ice" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(33)"><path d="M1 0v14" stroke="#90cbb0" stroke-width="1"/></pattern></defs>
+<g opacity=".6" stroke="#39775b" fill="none">
+<ellipse transform="rotate(-25 394 230)" cx="394" cy="230" rx="283" ry="155" stroke-width="1.4"/>
+<ellipse transform="rotate(-25 394 230)" cx="394" cy="230" rx="264" ry="141" stroke-width="1"/>
+<path d="M37 337 591 42m-505 309L628 62M401 402l173-125m-35-265 10 17m-3-21 10 17m-2-22 10 17"/>
+</g>
+<path d="M36 363c217-38 395-107 606-225M65 382c207-40 409-117 580-223" stroke="#3b7858" stroke-width="2"/>
+<path d="M492 19h156v187H492z" fill="url(#screen)" opacity=".15"/>
+<path d="M490 113 650 44v20l-160 65z" fill="#d64c49"/>
+<path d="M539 107 650 60v6l-111 48z" fill="#a8323c"/>
+<g opacity=".65" stroke="#8dad8e"><path d="M560 34h25m-13-12v25M108 258h16m-8-8v16"/><circle cx="572" cy="34" r="5"/></g>
+<path d="m348 372 225-27-58 17-153 17zM121 367l174-33-46 17-145 24zM183 378l87-16-26 10z" fill="#508469"/>
+<path d="m118 380 64-9m103-3 93-15m-1 22 107-12" stroke="#91b299" stroke-width="1.5"/>
+<!-- far right skate: blade, holder, boot -->
+<path d="m510 276 14 2 22 13 27 3 11 10-4 5-66-9-13-8z" fill="#a6c3af" stroke="#082a20" stroke-width="3"/>
+<path d="m506 299 69 11 6-1-4 6-63-8-15-6z" fill="#f3f5dc"/>
+<path d="m507 291 13 2 2 10-10-2zm38 5 10 2 1 11-11-2z" fill="#d0dfc7"/>
+<path d="m493 264 21-1 11 13 12 9 23 4 9 9-5 5-41-8-26-10z" fill="#0c251e" stroke="#09261e" stroke-width="4"/>
+<path d="m511 269 11 8-7 6-10-7zm5 12 6-3m-2 7 6-3m-2 7 6-3" stroke="#acbfad" stroke-width="2"/>
+<!-- far leg -->
+<path d="m342 196 40 7 30 39 15 15 34 8 40-3 10 20-37 14-50 2-23-8-57-39-21-26z" fill="#d7e4c9" stroke="#0a3023" stroke-width="4"/>
+<path d="m354 214 36 15 34 40 54 2-30 6-33-1-49-33z" fill="#91ab95"/>
+<path d="m417 272 14 6 55-4 2 5-52 10-23-7zm50-6 10-3 8 25-10 3z" fill="#1e5c46"/>
+<path d="m482 264 9-2 8 22-9 4z" fill="#d84946"/>
+<!-- back short shell -->
+<path d="m289 187 45-14 40 19 25 43-34 25-21-12-20-20-10 8-42-10z" fill="#16382c" stroke="#08291e" stroke-width="4"/>
+<path d="m351 191 22 12 15 29-20 12-10-25z" fill="#456851"/>
+<path d="m372 214 10 19-17 8" stroke="#a9beb0" stroke-width="2"/>
+<!-- nearer left shin leg -->
+<path d="m297 205 42 13 8 23-22 31-31 31-13 30-7 13-27-5-3-12 9-31 18-31 13-34z" fill="#eef1d9" stroke="#0a3023" stroke-width="4"/>
+<path d="m299 241 27-9-4 23-32 37-11 20-9-8 9-24z" fill="#a4bd9f"/>
+<path d="m263 280 19 7 15 10-6 9-21-13-13-4zm-9 15 20 7 16 11-3 5-20-10-17-4z" fill="#236445"/>
+<path d="m250 309 20 5 14 8-2 5-14-6-21-4z" fill="#d94944"/>
+<!-- foreground skate -->
+<path d="m243 338 32 7 5 14-9 7-44 3-14 10-16 2-10-3 3-6 23-17z" fill="#142d24" stroke="#07281d" stroke-width="3"/>
+<path d="m266 348 5 8-10 4-28 1 18-6z" fill="#4a6753"/>
+<path d="m236 349 14 3m-19 1 13 3m-18 0 12 4" stroke="#d7dfca" stroke-width="2"/>
+<path d="m198 377 12 1 5 4-12 3zm46-12 11-2-2 14-10 2z" fill="#c6d6c1"/>
+<path d="m178 386 9-2 8 1 60-12 11-6 3 2-7 7-60 13-17 1z" fill="#f3f0db"/>
+<!-- torso and front shorts -->
+<path d="m275 174 51 9 26 10 3 34-32 28-25-3-27-14-9-11 14-24z" fill="#223f31" stroke="#09281f" stroke-width="4"/>
+<path d="m275 202 50 12 7 20-26 13-29-11 15-15z" fill="#385a43"/>
+<path d="m272 229 30 12 17-6-10 11-9 2-26-12z" fill="#e1e3cc"/>
+<path d="m324 93 23 5 33 12 20 19-8 28-25 23-15 35-41-5-45-14 6-39-13-19 9-21z" fill="#f3f1dc" stroke="#0b3125" stroke-width="4" stroke-linejoin="round"/>
+<path d="m303 108 19-15 25 5 27 12 16 9-12 16-23-6-18-15z" fill="#1e6046"/>
+<path d="m304 117 18-15 14 7-19 25z" fill="#eaeed7"/>
+<path d="m282 137 19-15-13 29-5 30 28 8 35 6-4 14-44-8-28-10z" fill="#bdcfb4"/>
+<path d="m271 178 41 13 40 6-4 9-42-7-36-11z" fill="#285f47"/>
+<path d="m270 190 44 14 32 5-2 5-35-6-40-12z" fill="#c64543"/>
+<!-- jersey abstract chevrons -->
+<path d="m322 144 25-10-6 7-24 13zm0 11 23-10-4 6-23 13z" fill="#28664a"/>
+<path d="m320 167 15-8-3 5-14 8z" fill="#c64b44"/>
+<!-- forward arm -->
+<path d="m284 115 18 2 1 16-26 25-19 15-14 14-34 12-13-14 17-15 24-12 10-24 16-13z" fill="#e5e9d1" stroke="#0a3024" stroke-width="4"/>
+<path d="m252 134 16-14 19-7 6 4-18 14-11 17-14 1z" fill="#2a674c"/>
+<path d="m212 171 10-7 20 14-7 7z" fill="#28694c"/>
+<path d="m209 176 8-5 18 12-7 6z" fill="#ce4a45"/>
+<path d="m225 189 24-15 14-12-12 16-17 12z" fill="#94b49d"/>
+<!-- single composite hockey stick extending to blade -->
+<path d="m368 184 4 6-227 157-36 17-47-1-14-9 3-4 48 4 35-14z" fill="#c6d8bc" stroke="#0c3025" stroke-width="2.5"/>
+<path d="m364 189-222 154-42 17-44-6 46 2 35-15z" fill="#557866"/>
+<path d="m113 355 5 4m-13-1 5 4m-13-3 4 4m-14-4 3 4m-13-5 3 4" stroke="#ecedce" stroke-width="2"/>
+<!-- near arm and glove -->
+<path d="m373 112 20 9 18 25-5 23-19 23-48 18-14-13 12-16 33-16 3-17-11-16z" fill="#eff0d9" stroke="#092e23" stroke-width="4"/>
+<path d="m373 111 19 9 17 20-6 11-11-14-20-12z" fill="#37775a"/>
+<path d="m406 159-4 15-15 18-34 11 20-15 17-10z" fill="#abc2a7"/>
+<path d="m336 181 12-5 13 23-10 5zm16-7 5-2 13 24-6 3z" fill="#245e44"/>
+<path d="m359 171 6-3 13 23-6 3z" fill="#ca4743"/>
+<path d="m327 184 10-6 8 4 8 18-4 8-13 10-14 0-13-13 4-9 8-4z" fill="#182e24" stroke="#0a271e" stroke-width="3"/>
+<path d="m326 185 9-4 7 4 6 13-5 3-6-13-9 4z" fill="#b9cbb5"/>
+<path d="m313 201 10-6 6 10m-9-10 6-4 8 12m-5-14 7 12" stroke="#617c66" stroke-width="3"/>
+<!-- lower glove crosses shaft -->
+<path d="m198 181 13 1 12 13-3 8-11 9-14-3-12-12 4-9z" fill="#183c2b" stroke="#0a2e22" stroke-width="3"/>
+<path d="m189 187 7-3 14 13-4 4zm8 20 7 3 13-10" fill="#6c8c73"/>
+<path d="m185 191 5-3 13 12m-12-15 14 13" stroke="#cedcc1" stroke-width="2"/>
+<!-- collar, face and angular helmet -->
+<path d="m319 89 21-4 13 11-4 16-13 13-21-15z" fill="#bd9879" stroke="#163827" stroke-width="3"/>
+<path d="m307 80 7-16 37-2 7 14-6 16-12 12-13 4-14-7-2-7-8-3z" fill="#e0b191" stroke="#163a2c" stroke-width="3"/>
+<path d="m345 77 13-3-4 15-9 9-8 4 1-13z" fill="#a17e68"/>
+<path d="m306 65 4-18 15-15 20-5 19 5 14 13 1 19-8 16-14 10-8-4 5-17-21-2-12 6-20 1z" fill="#f0f0d7" stroke="#093123" stroke-width="4"/>
+<path d="m312 50 12-14 18-5 15 3-23 6-12 12z" fill="#fff9df"/>
+<path d="m332 56 33-10 10 2-2 4-37 12-26 3 1-7z" fill="#397254"/>
+<path d="m362 56 16-6-2 15-8 14-10 6-6-4 3-10z" fill="#9caf98"/>
+<path d="m307 65 30-4 13-4-10 11-27 4-15-1 1-4z" fill="#31513b"/>
+<path d="m309 77 14 3 7-2-3 4-15 1zm10 11 11 1-5 2-5-1z" fill="#594f40"/>
+<path d="m309 72-3 10 6 11 11 6-9 1-10-10-5-12 2-6z" fill="#a6bda8" stroke="#294d38" stroke-width="1.2"/>
+<path d="M319 106c7 3 14 3 20-2l10-8 3 6-11 11-14 4z" fill="#173f2f"/>
+<!-- graphic ice spray and puck -->
+<g fill="#e1e5c9"><path d="m164 343-45-6 57 1zM147 349l-57-5 42 0zm35-22-33-16 43 12zm-8 5-66-14 57 7z" opacity=".8"/><path d="m78 363-35 2 14-4zm-17 4-24 8 7-7z"/></g>
+<g transform="translate(49 371) rotate(-8)"><path d="M-17-3c2-7 35-8 36-2v7c-3 8-34 8-36 1z" fill="#081e18"/><ellipse cx="1" cy="-4" rx="18" ry="5" fill="#527b66"/><ellipse cx="1" cy="-4.8" rx="12" ry="2.6" fill="#426d58"/></g>
+</svg>

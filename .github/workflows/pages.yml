@@ -1,0 +1,61 @@
+name: Календарь и GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions: {}
+concurrency:
+  group: ak-bars-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Получить проверенное расписание
+        if: github.event_name != 'push'
+        id: fetch
+        continue-on-error: true
+        run: python3 scripts/update_games.py
+      - name: Предупредить о старой копии
+        if: steps.fetch.outcome == 'failure'
+        run: echo "::warning::Источник не прошёл проверку. Сохраняем предыдущий снимок, не меняя дату."
+      - name: Проверить и собрать
+        run: |
+          node --test tests/*.test.*
+          python3 -m unittest discover -s tests -p 'data*.py'
+          node scripts/build.mjs
+      - name: Запомнить последний корректный снимок
+        if: steps.fetch.outcome == 'success'
+        run: |
+          git add -- data/games.json calendar.ics sw.js
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data: обновить официальный календарь'
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Опубликовать сайт
+        id: deployment
+        uses: actions/deploy-pages@v4
