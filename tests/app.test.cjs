@@ -110,3 +110,67 @@ const final=prepare({...early,status:'final',scoreFor:2,scoreAgainst:1});
 assert.deepEqual(selectHero([final,tomorrow],after),{game:tomorrow,waiting:false});
 assert.deepEqual(selectHero([early,tomorrow],new Date('2026-12-20T21:00:00Z')),{game:tomorrow,waiting:false});
 });
+
+test('arena map only searches published arena names and known city; no invented address',()=>{
+ const {arenaMapLink}=require('../app.js');
+ const t=new URL(arenaMapLink({venue:'ЛДС «Татнефть Арена» (Казань)',city:'Казань'}));
+ assert.equal(t.origin,'https://www.google.com');
+ assert.equal(t.pathname,'/maps/search/');
+ assert.equal(t.searchParams.get('query'),'ЛДС Татнефть Арена (Казань)');
+ assert.equal(arenaMapLink({city:'Казань'}),null);
+});
+
+test('venue time is labeled and includes shifted date; unknown and Moscow locations stay single',()=>{
+ const {prepare,venueLocalTime}=require('../app.js');
+ const row=(start,city)=>prepare({id:'s',start,status:'scheduled',home:false,opponent:'Команда',venue:'Арена',city});
+ assert.equal(venueLocalTime(row('2026-12-23T17:00:00+03:00','Астана')),'19:00 в Астане');
+ assert.match(venueLocalTime(row('2026-12-23T20:00:00+03:00','Владивосток')),/24 декабря 2026.*03:00 во Владивостоке/);
+ assert.equal(venueLocalTime(row('2026-12-23T17:00:00+03:00','Казань')),'');
+ assert.equal(venueLocalTime(row('2026-12-23T17:00:00+03:00','Неизвестно')),'');
+ assert.equal(venueLocalTime(row('2026-12-23','Астана')),'');
+});
+
+test('search correction requires a unique one-edit match within the candidate teams',()=>{
+ const {opponentSuggestion}=require('../app.js');
+ const teams=['Салават Юлаев','Нефтехимик','Динамо Москва','Динамо Минск'];
+ assert.equal(opponentSuggestion('салват',teams),'Салават Юлаев');
+ assert.equal(opponentSuggestion('салваат юлаев',teams),'Салават Юлаев');
+ assert.equal(opponentSuggestion('динама',teams),null);
+ assert.equal(opponentSuggestion('радар 13',teams),null);
+ assert.equal(opponentSuggestion('снегокат',teams),null);
+ assert.equal(opponentSuggestion('салват',['Нефтехимик']),null);
+});
+
+test('batch export uses one VCALENDAR, stable UIDs and both UTC start times',()=>{
+ const {prepare, eventsIcs}=require('../app.js');
+ const starts=['2026-12-23T17:00:00+03:00','2027-01-03T17:00:00+03:00'];
+ const rows=starts.map((start,i)=>prepare({id:i+1,start,opponent:'Тест',home:!i,status:'scheduled'}));
+ const ics=eventsIcs(rows,null,'2026-12-20T08:00:00Z');
+ assert.equal(ics.match(/BEGIN:VCALENDAR/g).length,1);
+ assert.equal(ics.match(/BEGIN:VEVENT/g).length,2);
+ assert.match(ics,/DTSTART:20261223T140000Z/);assert.match(ics,/DTSTART:20270103T140000Z/);
+ assert.equal(new Set([...ics.matchAll(/UID:(.*)/g)].map(x=>x[1])).size,2);
+});
+
+test('calendar view restores only validated tab-local filters and month',()=>{
+ const {readCalendarView}=require('../app.js');
+ const read=v=>readCalendarView({getItem:()=>JSON.stringify(v)},'x');
+ assert.deepEqual(read({month:'2026-12',day:'2026-12-23',search:'Нефтехимик',venue:'away',phase:'finished'}),
+   {month:'2026-12',day:'2026-12-23',search:'Нефтехимик',venue:'away',phase:'finished'});
+ assert.deepEqual(read({month:'2026-02',day:'2026-02-31',search:123,venue:'other',phase:'bogus'}),
+   {month:'2026-02',day:null,search:'',venue:'all',phase:'all'});
+ assert.equal(read(null),null);
+ assert.equal(readCalendarView({getItem(){throw Error()}},'x'),null);
+});
+
+test('only sourced complete period splits matching the official final score are rendered',()=>{
+ const {prepare,scoreByPeriods}=require('../app.js');
+ const data=require('../data/games.json'),notes=require('../data/periods.json');
+ const g=prepare(data.games.find(g=>g.id==='61436'));
+ assert.deepEqual(scoreByPeriods(g,notes['61436']).scores,[[1,0],[1,2],[0,0],[1,0]]);
+ assert.equal(scoreByPeriods({...g,scoreFor:4},notes['61436']),null);
+ assert.equal(scoreByPeriods({...g,status:'scheduled'},notes['61436']),null);
+ assert.equal(scoreByPeriods(g,{...notes['61436'],source:'https://video.khl.ru.other.com/'}),null);
+ assert.equal(scoreByPeriods(g,{...notes['61436'],scores:[[1,0],[1,0],[0,2],[1,0]]})?.scores.length,4);
+ assert.equal(scoreByPeriods(g,{...notes['61436'],scores:[[1,0],[1,2],[0,0],[0,1]]}),null);
+});

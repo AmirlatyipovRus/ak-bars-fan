@@ -99,6 +99,8 @@ export function matchdayStory(data, now = new Date()) {
   if (nextHome && (!current?.home || current.status === 'final')) {
     notes.push({
       title: 'Следующая домашняя игра',
+      gameId: String(nextHome.id),
+      action: 'Открыть домашний матч',
       text: `${titleOf(nextHome)} · ${calendarMoment(nextHome)}${location(nextHome) ? ` · ${location(nextHome)}` : ''}.`
     });
   }
@@ -144,9 +146,16 @@ export function renderMatchday(data, {now = new Date(), root = document} = {}) {
   const signature = JSON.stringify(brief);
   if (rendered.get(lead) === signature) return;
   if (lead.textContent !== brief.lead) lead.textContent = brief.lead;
-  notes.replaceChildren(...brief.notes.map(({title, text}) => {
+  notes.replaceChildren(...brief.notes.map(({title, text, action, gameId}) => {
     const card = element('article', 'matchday-note');
     card.append(element('h3', '', title), element('p', '', text));
+    if (action && gameId && root.defaultView?.AkBarsApp?.openMatch) {
+      const button = element('button', 'matchday-action', action);
+      button.type = 'button';
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.addEventListener('click', () => root.defaultView.AkBarsApp.openMatch(gameId, button));
+      card.append(button);
+    }
     return card;
   }));
   links.replaceChildren(...brief.links.map(({label, href}) => {

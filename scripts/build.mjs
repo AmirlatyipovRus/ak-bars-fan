@@ -9,7 +9,7 @@ const data=JSON.parse(readFileSync('data/games.json','utf8'));
 if(!Array.isArray(data.games)||!data.games.length||!Number.isFinite(Date.parse(data.updatedAt)))throw Error('Нет проверенного снимка матчей');
 writeFileSync('calendar.ics',generate(data));
 const out='_site';
-const files=['index.html','style.css','app.js','pwa.js','manifest.webmanifest','data/games.json','calendar.ics'];
+const files=['index.html','style.css','app.js','pwa.js','manifest.webmanifest','data/games.json','data/periods.json','calendar.ics'];
 function walk(dir){if(!existsSync(dir))return;for(const e of readdirSync(dir).sort()){const n=join(dir,e);if(statSync(n).isDirectory())walk(n);else if(/\.(?:png|svg|jpe?g|webp|css|js|woff2?)$/.test(n))files.push(n);}}
 ['art','assets','icons','js'].forEach(walk);
 const template=readFileSync('scripts/sw-template.js','utf8');

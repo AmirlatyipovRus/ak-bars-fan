@@ -122,7 +122,11 @@ def check_features(browser, url, data, server, shots, label, width, height):
     latest.click()
     expect(dialog).to_be_visible()
     expect(dialog.locator('.match-dialog-result')).to_contain_text(expected_score if finals[-1]['home'] else f"{finals[-1]['scoreAgainst']} : {finals[-1]['scoreFor']}")
-    expect(dialog.locator('.match-source')).to_have_attribute('href', finals[-1]['url'])
+    expect(dialog.get_by_role('link', name='Официальный протокол')).to_have_attribute('href', finals[-1]['url'])
+    if finals[-1]['id'] == '61436':
+        expect(dialog.get_by_role('region',name='По периодам')).to_be_visible()
+        expect(dialog.get_by_role('link',name='Хронология КХЛ')).to_have_attribute('href','https://video.khl.ru/events/3101768/')
+        assert dialog.locator('.period-cell dd').all_text_contents() == ['1:0','1:2','0:0','1:0']
     close.click()
     expect(latest).to_be_focused()
 

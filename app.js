@@ -47,6 +47,22 @@
     return past[past.length-1] || null;
   }
   const normalizedText = s => String(s ?? '').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  function oneEdit(a,b){
+    if(a===b||Math.abs(a.length-b.length)>1)return false;
+    if(a.length>b.length)[a,b]=[b,a];
+    let i=0;while(i<a.length&&a[i]===b[i])i++;
+    if(a.length!==b.length)return a.slice(i)===b.slice(i+1);
+    return a.slice(i+1)===b.slice(i+1) ||
+      (a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+  }
+  function opponentSuggestion(raw,names){
+    const q=normalizedText(raw);if(q.length<4||q.length>48||/\d/.test(q))return null;
+    const matches=[...new Set(names)].filter(name=>{
+      const full=normalizedText(name), terms=q.includes(' ')?[full]:full.split(' ');
+      return terms.filter(x=>x.length>=4).some(x=>oneEdit(x,q));
+    });
+    return matches.length===1?matches[0]:null;
+  }
   function before(a,b) {
     // When either team/date has no time, we know only the day order.
     return a.day < b.day || (a.day === b.day && !a.dateOnly && !b.dateOnly && a.date < b.date);
@@ -62,6 +78,18 @@
     return terms.every(t=>text.includes(t));
   }
   const FAV_KEY='led-kazani:favorites:v1';
+  function readCalendarView(storage,key){
+    try{
+      const v=JSON.parse(storage.getItem(key)||'null');
+      if(!v||typeof v!=='object'||Array.isArray(v))return null;
+      const month=/^\d{4}-(0[1-9]|1[0-2])$/.test(v.month)?v.month:null;
+      const day=typeof v.day==='string'&&dayOnly(v.day)&&v.day.slice(0,7)===month&&
+        Number.isFinite(+asDay(v.day))&&mskDate(asDay(v.day))===v.day?v.day:null;
+      return {month,day,search:typeof v.search==='string'?v.search.slice(0,100):'',
+        venue:['all','home','away'].includes(v.venue)?v.venue:'all',
+        phase:['all','upcoming','finished'].includes(v.phase)?v.phase:'all'};
+    }catch{return null;}
+  }
   function readFavorites(storage) {
     try {
       const raw=JSON.parse(storage.getItem(FAV_KEY)||'[]');
@@ -69,6 +97,35 @@
     }catch{return new Set();}
   }
   function writeFavorites(storage,items) {try{storage.setItem(FAV_KEY,JSON.stringify([...items]));return true;}catch{return false;}}
+  // Verified venue cities only. Never infer a timezone from the club name.
+  const VENUE_ZONES=Object.freeze({
+    'Астана':['Asia/Almaty','в Астане'], 'Уфа':['Asia/Yekaterinburg','в Уфе'],
+    'Магнитогорск':['Asia/Yekaterinburg','в Магнитогорске'], 'Челябинск':['Asia/Yekaterinburg','в Челябинске'],
+    'Екатеринбург':['Asia/Yekaterinburg','в Екатеринбурге'], 'Омск':['Asia/Omsk','в Омске'],
+    'Новосибирск':['Asia/Novosibirsk','в Новосибирске'], 'Владивосток':['Asia/Vladivostok','во Владивостоке'],
+    'Хабаровск':['Asia/Vladivostok','в Хабаровске'], 'Тольятти':['Europe/Samara','в Тольятти']
+  });
+  function venueLocalTime(g){
+    if(g.dateOnly||g.status==='postponed'||!g.venue||!g.date)return '';
+    const place=Object.hasOwn(VENUE_ZONES,g.city)?VENUE_ZONES[g.city]:null;
+    if(!place)return '';
+    const [timeZone,where]=place;
+    try{
+      const hour=new Intl.DateTimeFormat('ru-RU',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(g.date);
+      const full={year:'numeric',month:'long',day:'numeric'};
+      const localDate=new Intl.DateTimeFormat('ru-RU',{timeZone,...full}).format(g.date);
+      const msk=fmt(full).format(g.date);
+      if(hour===timeFmt.format(g.date)&&localDate===msk)return '';
+      return (localDate===msk?'':localDate.replace(/\s*г\.$/,'')+' · ')+hour+' '+where;
+    }catch{return '';}
+  }
+  function arenaMapLink(g){
+    if(typeof g.venue!=='string'||!g.venue.trim()) return null;
+    const query=venueInfo(g).replace(/[«»]/g,'').replace(/ · /g,', ');
+    const url=new URL('https://www.google.com/maps/search/');
+    url.searchParams.set('api','1');url.searchParams.set('query',query);
+    return url.href;
+  }
   function officialMatchLink(g) {
     const href=safeLink(g.url),id=String(g.id);
     if(!href||!/^\d+$/.test(id))return null;
@@ -89,6 +146,18 @@
     if(streak<2||last===0)return '';
     const types=last===1?['победа','победы','побед']:['поражение','поражения','поражений'];
     return streak+' '+word(streak,types)+' подряд'+(oneGoal?', в каждой игре разница в одну шайбу':'')+'.';
+  }
+  function scoreByPeriods(g,entry){
+    if(g.status!=='final'||!g.hasScore||entry?.date!==g.day||entry?.opponent!==g.opponent)return null;
+    const scores=entry?.scores;
+    if(!Array.isArray(scores)||scores.length!==(g.finishType==='OT'?4:3)||g.finishType==='SO')return null;
+    const source=safeLink(entry.source);
+    if(!source||new URL(source).origin!=='https://video.khl.ru')return null;
+    if(!scores.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isInteger(x)&&x>=0&&x<50)))return null;
+    const totals=scores.reduce(([fa,aa],[f,a])=>[fa+f,aa+a],[0,0]);
+    if(totals[0]!==g.scoreFor||totals[1]!==g.scoreAgainst)return null;
+    if(g.finishType==='OT'&&scores[3][0]+scores[3][1]!==1)return null;
+    return {scores,source};
   }
   function matchStatus(g,now) {
     if(g.status==='final')return 'Завершён';
@@ -120,19 +189,23 @@
     for(const c of line) {const n=enc.encode(c).length;if(used+n>75){out+='\r\n ';used=1;}out+=c;used+=n;}
     return out;
   }
-  function eventIcs(g,src,updated) {
+  function icsLines(g,src,updated) {
     const match = g.home ? 'Ак Барс — '+g.opponent : g.opponent+' — Ак Барс';
     const stamp = new Date(updated); const url = safeLink(g.url) || safeLink(src);
     const uid = encodeURIComponent(String(g.id||g.start+'-'+g.opponent+'-'+g.home))+'@led-kazani.calendar';
-    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Led Kazani//Match Calendar RU//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utcIcs(Number.isNaN(stamp.getTime())?new Date():stamp),
+    const lines=['BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utcIcs(Number.isNaN(stamp.getTime())?new Date():stamp),
       'TRANSP:TRANSPARENT',g.dateOnly?'DTSTART;VALUE=DATE:'+g.day.replace(/-/g,''):'DTSTART:'+utcIcs(g.date),'SUMMARY:'+escIcs(match),
       'DESCRIPTION:'+escIcs((g.dateOnly?'Время начала уточняется. ':'')+(g.home?'Домашний матч «Ак Барса».':'Выездной матч «Ак Барса».')+' Расписание может измениться.')];
     if(venueInfo(g)) lines.push('LOCATION:'+escIcs(venueInfo(g)));
     if(url) lines.push('URL:'+url);
-    lines.push('END:VEVENT','END:VCALENDAR');
-    return lines.map(foldLine).join('\r\n')+'\r\n';
+    lines.push('END:VEVENT');return lines;
   }
-  const api = {prepare, mskDate, upcoming, lastGame, selectHero, countdown, nMonth, hasPhase, hasVenue, eventIcs, foldLine, gamesWord, finishHint, venueInfo, previousMeeting, matchSearch, readFavorites, writeFavorites, matchStatus, officialMatchLink, streakText};
+  function eventsIcs(list,src,updated) {
+    return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Led Kazani//Match Calendar RU//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+      ...list.flatMap(g=>icsLines(g,src,updated)),'END:VCALENDAR'].map(foldLine).join('\r\n')+'\r\n';
+  }
+  function eventIcs(g,src,updated){return eventsIcs([g],src,updated);}
+  const api = {prepare, mskDate, upcoming, lastGame, selectHero, countdown, nMonth, hasPhase, hasVenue, eventIcs, eventsIcs, foldLine, gamesWord, finishHint, venueInfo, previousMeeting, matchSearch, opponentSuggestion, readCalendarView, readFavorites, writeFavorites, matchStatus, officialMatchLink, arenaMapLink, venueLocalTime, scoreByPeriods, streakText};
   if(typeof module!=='undefined' && module.exports) module.exports=api;
   if(typeof document==='undefined') return;
   const $ = id=>document.getElementById(id);
@@ -150,6 +223,9 @@
   const cardScore=g=>g.scoreFor+' : '+g.scoreAgainst;
   const minute = 60000;
   let games=[],data={},loaded=false,loadError=false,month=mskDate(new Date()).slice(0,7),day=null,venue='all',phase='all',heroGame=null,feedChangedAt=0;
+  const viewKey='led-kazani:calendar-view:v1:'+location.pathname.replace(/index\.html$/,'');
+  function viewStorage(){try{return window.sessionStorage;}catch{return null;}}
+  let directMatchHandled=false, savedView=null;
   let t, loading=false, search='', favorites=new Set(), heroDisplayed=null, latestDisplayed=null, dialogGameId=null, dialogOpener=null, dialogOpenerKey=null;
   function storage() { try{return window.localStorage;}catch{return null;} }
   const gameById=id=>games.find(g=>String(g.id)===String(id));
@@ -178,7 +254,7 @@
     const b=node('button','game-ics');b.type='button';b.dataset.gameId=String(g.id);b.dataset.focusKind='ics';b.append(icon('i-calendar'));
     if(words)b.append(document.createTextNode(' Добавить в календарь'));
     b.setAttribute('aria-label','Добавить матч с '+g.opponent+' в календарь');b.title='Добавить в календарь';
-    b.onclick=()=>downloadGame(g);return b;
+    b.onclick=()=>exportFrom(g,b);return b;
   }
   function detailButton(g,cls,label) {
     const b=node('button',cls,label);b.type='button';b.dataset.gameId=String(g.id);b.dataset.focusKind='details';
@@ -199,6 +275,12 @@
     txt($('favorites-feedback'),(wasSaved?'Матч убран из сохранённых.':'Матч сохранён.')+(persisted?'':' В этом браузере изменения сохранятся только до закрытия страницы.'));
   }
   function renderFavorites(now) {
+    const batch=$('favorites-ics'), importHint=$('favorites-import-help');
+    if(batch){
+      const available=games.filter(g=>favorites.has(String(g.id))&&upcoming(g,now));
+      hide(batch,!available.length);batch.disabled=!available.length;
+      if(importHint && !available.length){hide(importHint,true);txt(importHint,'');}
+    }
     const list=$('favorites-games');
     if(!list)return;
     const visible=games.filter(g=>favorites.has(String(g.id)));
@@ -213,6 +295,40 @@
         node('p',null,favorites.size?'Матчи прошлых сезонов могут не входить в текущее расписание.':'Нажми на звезду рядом с игрой — она появится здесь.'));
       list.append(li);
     }
+  }
+  function shareControls(g) {
+    const wrap=node('div','share-row');
+    const copy=node('button','match-share','Скопировать ссылку');copy.type='button';
+    const id=String(g.id), url=new URL(location.href);
+    url.search='';url.hash='';url.searchParams.set('game',id);
+    const notice=node('p','match-share-status');notice.setAttribute('role','status');
+    const manual=node('input','match-share-url');manual.type='url';manual.readOnly=true;
+    manual.setAttribute('aria-label','Прямая ссылка на матч');manual.value=url.href;manual.hidden=true;
+    manual.addEventListener('focus',()=>manual.select());
+    copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(url.href);notice.textContent='Ссылка скопирована';}
+      catch{manual.hidden=false;manual.focus();manual.select();notice.textContent='Скопируй выделенную прямую ссылку';}
+    };
+    wrap.append(copy,notice,manual);return wrap;
+  }
+  let periodNotes=null;
+  function showPeriods(g,box){
+    if(g.status!=='final')return;
+    periodNotes??=fetch('./data/periods.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>{periodNotes=null;return {};});
+    periodNotes.then(notes=>{
+      if(!box.isConnected||dialogGameId!==String(g.id)||!notes||!Object.hasOwn(notes,String(g.id)))return;
+      const verified=scoreByPeriods(g,notes[String(g.id)]);if(!verified)return;
+      const block=node('section','match-periods');block.setAttribute('aria-label','По периодам');
+      const list=node('dl','period-grid');
+      verified.scores.forEach(([f,a],i)=>{
+        const cell=node('div','period-cell');
+        cell.append(node('dt',null,i===3?'Овертайм':(i+1)+' период'),node('dd',null,f+':'+a));list.append(cell);
+      });
+      const guide=node('p','period-guide','Голы в каждом периоде; «Ак Барс» первым.');
+      const source=node('a','match-source','Хронология КХЛ');source.href=verified.source;source.target='_blank';source.rel='noopener noreferrer';
+      block.append(node('h3',null,'По периодам'),guide,list,source);
+      box.after(block);
+    });
   }
   function openMatch(id,opener) {
     const g=gameById(id),dialog=$('match-dialog'),body=$('match-dialog-content');
@@ -232,6 +348,14 @@
       const desc=node('p',null,longFmt.format(past.date)+(past.hasScore?' · «Ак Барс» '+cardScore(past)+' «'+past.opponent+'» · '+[result(past),finishHint(past)].filter(Boolean).join(' '):' · Счёт не опубликован.'));
       history.append(desc);
     } else history.append(node('p',null,'Более ранней очной встречи нет в доступном расписании.'));
+    const local=venueLocalTime(g);
+    if(local)meta.append(document.createElement('br'),node('strong','match-local-time',local));
+    const mapURL=arenaMapLink(g);
+    if(mapURL){
+      const map=node('a','match-arena-link','Арена на карте');
+      map.href=mapURL;map.target='_blank';map.rel='noopener noreferrer';
+      meta.append(document.createElement('br'),map);
+    }
     const actions=node('div','match-dialog-actions');
     actions.append(favoriteButton(g,true));
     if(upcoming(g,now))actions.append(icsButton(g,true));
@@ -243,6 +367,8 @@
       a.href=safeLink(data.sourceUrl);a.target='_blank';a.rel='noopener noreferrer';actions.append(a);
     }
     body.replaceChildren(node('p','match-dialog-kicker',status),title,meta,box,history,actions);
+    body.append(shareControls(g));
+    showPeriods(g,box);
     dialog.scrollTop=0;
     if(!dialog.open){dialog.showModal();$('match-dialog-close')?.focus();}
     return true;
@@ -259,12 +385,29 @@
     if(net){txt(net,msg);hide(net,!msg);}
   }
   function nearest(now) {return games.find(g=>upcoming(g,now))||null;}
+  function exportFrom(g,button){
+    if(!downloadGame(g))return;
+    const container=button.closest('#match-dialog-content')||button.closest('.game-row')||button.closest('.hero-copy');
+    if(!container)return;
+    let hint=container.querySelector('.calendar-import-help');
+    if(!hint){
+      hint=node('p','calendar-import-help');hint.setAttribute('role','status');
+      hint.setAttribute('aria-atomic','true');
+      const actions=container.querySelector('.match-dialog-actions');
+      if(actions)actions.after(hint);else container.append(hint);
+    }
+    hint.textContent='Открой файл .ics из загрузок и подтверди добавление в приложении календаря.';
+  }
   function downloadGame(g) {
     if(!g || !upcoming(g,new Date()))return;
-    const blob = new Blob([eventIcs(g,data.sourceUrl,data.updatedAt)],{type:'text/calendar;charset=utf-8'});
+    downloadIcs(eventIcs(g,data.sourceUrl,data.updatedAt),'Ак Барс — '+g.opponent.replace(/[<>:"/\\|?*\x00-\x1f]/g,'').slice(0,70)+' — '+g.day+'.ics');
+    return true;
+  }
+  function downloadIcs(content,name) {
+    const blob = new Blob([content],{type:'text/calendar;charset=utf-8'});
     const url=URL.createObjectURL(blob),a=node('a');
-    a.href=url;a.download='Ак Барс — '+g.opponent.replace(/[<>:"/\\|?*\x00-\x1f]/g,'').slice(0,70)+' — '+g.day+'.ics';
-    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
+    a.href=url;a.download=name;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);return true;
   }
   function renderHero(now) {
     const {game:g,waiting}=selectHero(games,now);
@@ -337,6 +480,8 @@
     return [months[0],months[months.length-1]];
   }
   function renderCalendar(now) {
+    if(loaded){try{viewStorage().setItem(viewKey,JSON.stringify({month,day,search,venue,phase}));}catch{}}
+
     const filtered=games.filter(g=>g.month===month&&hasVenue(g,venue)&&hasPhase(g,phase,now));
     const searching=normalizedText(search).length>0;
     const show = searching ? games.filter(g=>hasVenue(g,venue)&&hasPhase(g,phase,now)&&matchSearch(g,search)).sort((a,b)=>
@@ -384,6 +529,32 @@
       if(!show.length){const li=node('li','game-empty');
         li.append(node('strong',null,searching?'Ничего не нашли':day?'В этот день матчей нет':!loaded?loadError?'Расписание недоступно':'Загружаем расписание…':'Матчей по этим условиям нет'),
           node('p',null,searching?'Проверь название команды или города либо измени фильтры.':day?'Повторно нажми на дату, чтобы увидеть все игры месяца.':!loaded&&loadError?'Открой официальное расписание по ссылке внизу.':'Выбери другой месяц или измени фильтры.'));
+        if(searching){
+          const suggestion=opponentSuggestion(search,games.filter(g=>hasVenue(g,venue)&&hasPhase(g,phase,now)).map(g=>g.opponent));
+          if(suggestion){
+            const use=node('button','empty-next-match search-suggestion','Искать: «'+suggestion+'»');
+            use.type='button';use.onclick=()=>{
+              search=suggestion;const field=$('search-filter');if(field)field.value=search;
+              renderCalendar(new Date());const cap=$('calendar-status');
+              if(cap){cap.tabIndex=-1;cap.focus();}
+            };
+            li.append(use);
+          }
+        }
+        if(!day&&!searching){
+          const futureMatch=games.find(g=>g.month>month && hasVenue(g,venue)&&hasPhase(g,phase,now));
+          if(futureMatch){
+            const go=node('button','empty-next-match','К следующей подходящей игре · '+midFmt.format(futureMatch.date));
+            go.type='button';
+            go.onclick=()=>{
+              month=futureMatch.month;
+              renderCalendar(new Date());
+              const caption=$('calendar-status');
+              if(caption){caption.tabIndex=-1;caption.focus();}
+            };
+            li.append(go);
+          }
+        }
         list.append(li);}
     }
     txt($('calendar-status'),(day&&!searching?longFmt.format(asDay(day))+' · ':'')+show.length+' '+gamesWord(show.length)+(searching?' по всему сезону':day?'':' в месяце')+' · время МСК'+(show.some(g=>g.status==='final'&&g.hasScore)?' · в счёте «Ак Барс» первым':''));
@@ -408,12 +579,23 @@
       const first=!loaded;changed=first||raw.updatedAt!==data.updatedAt||JSON.stringify(raw.games)!==JSON.stringify(data.games);
       if(!changed){loadError=false;return;}
       games=normalized.sort((a,b)=>a.day.localeCompare(b.day)||a.date-b.date);data=raw;loaded=true;loadError=false;feedChangedAt=Date.parse(raw.updatedAt||'');
-      if(first) resetMonth(new Date(),true);
+      if(first){
+        const today=new Date();resetMonth(today,true);
+        const [min,max]=bounds(today);
+        if(savedView?.month&&min<=savedView.month&&savedView.month<=max){month=savedView.month;day=savedView.day;}
+      }
       const s=$('schedule-source'),href=safeLink(raw.sourceUrl);if(s&&href)s.href=href;
     } catch {loadError=true;}
     finally{
       loading=false;
-      if(changed||!loaded){render();if(changed)window.dispatchEvent(new CustomEvent('akbars:games',{detail:data}));}
+      if(changed||!loaded){render();if(changed){
+        window.dispatchEvent(new CustomEvent('akbars:games',{detail:data}));
+        if(!directMatchHandled){
+          directMatchHandled=true;
+          const linked=new URL(location.href).searchParams.get('game');
+          if(linked)openMatch(linked,$('hero-details'));
+        }
+      }}
       else refreshStatus();
     }
   }
@@ -421,6 +603,12 @@
     const p=$('prev-month'),n=$('next-month'),vf=$('venue-filter'),sf=$('status-filter'),r=$('reset-calendar'),b=$('hero-ics'),sub=$('calendar-subscribe');
     favorites=readFavorites(storage());
     const q=$('search-filter'),clear=$('search-clear'),dialog=$('match-dialog');
+    savedView=readCalendarView(viewStorage(),viewKey);
+    if(savedView){
+      search=savedView.search;venue=savedView.venue;phase=savedView.phase;
+      if(q)q.value=search;if(vf)vf.value=venue;if(sf)sf.value=phase;
+    }
+
     if(p)p.onclick=()=>{clearSearch();month=nMonth(month,-1);day=null;renderCalendar(new Date());};
     if(n)n.onclick=()=>{clearSearch();month=nMonth(month,1);day=null;renderCalendar(new Date());};
     if(q)q.oninput=()=>{search=q.value.slice(0,100);renderCalendar(new Date());};
@@ -428,11 +616,18 @@
     if(vf)vf.onchange=()=>{venue=vf.value;day=null;renderCalendar(new Date());};
     if(sf)sf.onchange=()=>{phase=sf.value;day=null;renderCalendar(new Date());};
     if(r)r.onclick=()=>{clearSearch();venue=phase='all';if(vf)vf.value='all';if(sf)sf.value='all';resetMonth(new Date(),true);renderCalendar(new Date());};
-    if(b)b.onclick=()=>downloadGame(heroGame);
+    if(b)b.onclick=()=>exportFrom(heroGame,b);
     if($('hero-details'))$('hero-details').onclick=e=>{if(heroDisplayed)openMatch(heroDisplayed.id,e.currentTarget);};
     if($('hero-favorite'))$('hero-favorite').onclick=e=>{if(heroDisplayed)toggleFavorite(heroDisplayed,e.currentTarget);};
     if($('latest-details'))$('latest-details').onclick=e=>{if(latestDisplayed)openMatch(latestDisplayed.id,e.currentTarget);};
     if($('favorites-heading'))$('favorites-heading').tabIndex=-1;
+    if($('favorites-ics'))$('favorites-ics').onclick=()=>{
+      const now=new Date(), visible=games.filter(g=>favorites.has(String(g.id))&&upcoming(g,now));
+      if(!visible.length)return;
+      downloadIcs(eventsIcs(visible,data.sourceUrl,data.updatedAt),'Ак Барс — избранные предстоящие матчи.ics');
+      const help=$('favorites-import-help');
+      if(help){hide(help,false);txt(help,'Открой файл .ics из загрузок и подтверди добавление. В файле: '+visible.length+' '+gamesWord(visible.length)+'.');}
+    };
     if($('match-dialog-close'))$('match-dialog-close').onclick=()=>dialog?.close();
     dialog?.addEventListener('close',()=>{
       const origin=dialogOpener,key=dialogOpenerKey,id=dialogGameId;

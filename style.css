@@ -160,3 +160,19 @@ button:disabled,select:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:350px){#favorites-jump[data-count]::after{display:none}}
 
 .game-ics{gap:5px}
+.matchday-action{border:0;padding:7px 0;background:none;color:var(--pine);font:inherit;font-size:13px;font-weight:760;text-decoration:underline;text-underline-offset:.2em;min-height:44px}
+.matchday-action::after{content:" →"}
+.share-row{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.match-share{border:1px solid var(--line);border-radius:7px;min-height:44px;background:white;padding:7px 10px;font-size:13px;font-weight:745}
+.match-share-status{font-size:13px;color:var(--pine)}
+.match-share-url{max-width:100%;width:100%;border:1px solid var(--line);border-radius:6px;padding:.5rem;font:inherit}
+.empty-next-match{display:inline-flex;max-width:100%;margin-top:8px;align-items:center;text-align:left;min-height:44px;background:white;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13px;font-weight:780;color:var(--pine)}
+.match-arena-link{display:inline-flex;align-items:center;min-height:44px;color:var(--pine);font-weight:770;font-size:.95em}
+.match-local-time{display:inline-block;margin-top:3px;color:var(--pine)}
+.calendar-import-help{grid-column:1/-1;margin:7px 0 0;padding:8px 10px;border-left:3px solid #47845f;background:#e6eee0;color:#194333;font-size:13px;font-weight:650;line-height:1.35}
+.favorites-export:has(button:not([hidden])){margin-bottom:10px}.favorites-export .empty-next-match{margin:0}
+.match-periods{margin:11px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#eef3e8}
+.match-periods h3{line-height:1.15;font-size:16px}.period-guide{margin:5px 0;font-size:12px;color:#405448}
+.period-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(57px,1fr));gap:7px;margin:7px 0}
+.period-cell{padding:5px 3px;text-align:center;border-radius:4px;background:white}
+.period-cell dt{font-size:11px;color:#354b3f}.period-cell dd{margin:0;font-size:18px;font-weight:840}
