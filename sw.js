@@ -1,7 +1,7 @@
 /* Generated from scripts/sw-template.js. Do not edit the deployed file directly. */
 const BASE=new URL('./',self.registration.scope);
 const PREFIX='led-kazani:'+BASE.pathname+':';
-const CACHE=PREFIX+'21797e4543d590';
+const CACHE=PREFIX+'61cfef892b183c';
 const FILES=["index.html","style.css","app.js","pwa.js","manifest.webmanifest","data/games.json","calendar.ics","art/shift.svg","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
 const SHELL=new URL('index.html',BASE).href;
 const ALLOWED=new Set(FILES.map(f=>new URL(f,BASE).href));
