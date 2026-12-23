@@ -1,6 +1,6 @@
 {
   "season": "2026/27",
-  "updatedAt": "2026-12-23T06:08:10+00:00",
+  "updatedAt": "2026-12-23T23:03:59+00:00",
   "sourceUrl": "https://www.ak-bars.ru/calendar",
   "games": [
     {
@@ -526,12 +526,12 @@
       "start": "2026-12-23T17:00:00+03:00",
       "home": false,
       "opponent": "Барыс",
-      "status": "scheduled",
-      "scoreFor": null,
-      "scoreAgainst": null,
+      "status": "final",
+      "scoreFor": 2,
+      "scoreAgainst": 0,
       "venue": "«Барыс Арена» (Астана)",
       "city": "Астана",
-      "finishType": null,
+      "finishType": "RT",
       "stage": "regular",
       "url": "https://www.ak-bars.ru/results/61456"
     },
