@@ -1,6 +1,6 @@
 {
   "season": "2026/27",
-  "updatedAt": "2026-12-28T06:46:30+00:00",
+  "updatedAt": "2026-12-28T22:34:11+00:00",
   "sourceUrl": "https://www.ak-bars.ru/calendar",
   "games": [
     {
@@ -554,12 +554,12 @@
       "start": "2026-12-28T19:30:00+03:00",
       "home": false,
       "opponent": "Торпедо",
-      "status": "scheduled",
-      "scoreFor": null,
-      "scoreAgainst": null,
+      "status": "final",
+      "scoreFor": 6,
+      "scoreAgainst": 2,
       "venue": "VOLGA Арена (Нижний Новгород)",
       "city": "Нижний Новгород",
-      "finishType": null,
+      "finishType": "RT",
       "stage": "regular",
       "url": "https://www.ak-bars.ru/results/61472"
     },
