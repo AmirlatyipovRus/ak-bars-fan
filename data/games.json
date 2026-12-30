@@ -1,6 +1,6 @@
 {
   "season": "2026/27",
-  "updatedAt": "2026-12-30T06:38:54+00:00",
+  "updatedAt": "2026-12-30T19:37:53+00:00",
   "sourceUrl": "https://www.ak-bars.ru/calendar",
   "games": [
     {
@@ -568,12 +568,12 @@
       "start": "2026-12-30T19:30:00+03:00",
       "home": false,
       "opponent": "Локомотив",
-      "status": "scheduled",
-      "scoreFor": null,
-      "scoreAgainst": null,
+      "status": "final",
+      "scoreFor": 3,
+      "scoreAgainst": 1,
       "venue": "УКРК «Арена-2000-Локомотив» (Ярославль)",
       "city": "Ярославль",
-      "finishType": null,
+      "finishType": "RT",
       "stage": "regular",
       "url": "https://www.ak-bars.ru/results/61486"
     },
